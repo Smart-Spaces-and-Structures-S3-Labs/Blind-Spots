@@ -124,7 +124,7 @@ export function prepare(
     closed: shell.closed,
     lift: input.lift ?? 1e-3,
   };
-  const { gap, facing } = setAside(tiles, around, field);
+  const { gap, facing } = setAside(tiles, around, field, shell.corners);
   const near = neighbours(tiles, size);
   const { frame, parts, min, max } = shell;
   const outline = !input.lift && shell.triPart.length < OUTLINE_LIMIT;

@@ -1,5 +1,5 @@
 /** The controls around the 3D view: opens files, starts the check and shows what it found. */
-import { ways as copy } from '@/data/blind-spots';
+import { examples, ways as copy, type Example } from '@/data/blind-spots';
 import { bcf, csv, download, type BcfTopic } from '../spatial/files.ts';
 import { openSpatial } from '../spatial/open.ts';
 import { SpatialError, type SpatialModel } from '../spatial/types.ts';
@@ -443,23 +443,41 @@ export function mount(root: HTMLElement) {
       f.value = '';
       f.placeholder = 'automatic';
     }
+    field('base').value = 'ground';
     field('from').value = '0';
   };
-  const example = () => {
+  /** Marks the example that is open, with who made it, or none for a visitor's own file. */
+  const credit = (id: Example['id'] | null) => {
+    for (const b of all('example'))
+      b.setAttribute('aria-pressed', String(b.dataset.example === id));
+    for (const p of all('about')) p.hidden = p.dataset.example !== id;
+  };
+  const example = (id: string) => {
+    const e = examples.find((x) => x.id === id)!;
+    if (e.file) return void open([], e);
     opening?.abort();
     clearLevels();
+    credit(e.id);
+    for (const b of boxes) b.checked = e.ways.includes(b.value as Way);
     $('bridges').hidden = true;
-    title = 'Example: steel girder bridge';
+    title = e.title;
     source = { kind: 'input', input: sampleBridge(), water: SAMPLE_WATER, hasGround: true };
     run();
   };
-  const open = async (files: File[]) => {
-    if (!files.length) return;
+  /** Opens the visitor's files, or an example that comes with the site. */
+  const open = async (files: File[], from?: Example) => {
+    if (!files.length && !from) return;
     stop();
     opening?.abort();
     const mine = (opening = new AbortController());
     root.setAttribute('aria-busy', 'true');
     try {
+      if (from) {
+        status('Loading the example');
+        const got = await fetch(from.file!, { signal: mine.signal });
+        if (!got.ok) throw new SpatialError('The example could not be loaded. Try again later.');
+        files = [new File([await got.blob()], from.file!.split('/').pop()!)];
+      }
       const got = [];
       for (const f of files)
         got.push(
@@ -474,7 +492,15 @@ export function mount(root: HTMLElement) {
       if (scan && models.length)
         throw new SpatialError('Open models and scans one at a time, please.');
       clearLevels();
-      title = files[0].name;
+      credit(from?.id ?? null);
+      title = from?.title ?? files[0].name;
+      if (from) {
+        for (const b of boxes) b.checked = from.ways.includes(b.value as Way);
+        if (from.water !== undefined) {
+          field('base').value = 'water';
+          field('base-level').value = String(from.water);
+        }
+      }
       if (scan) {
         $('bridges').hidden = true;
         source = { kind: 'scan', scan };
@@ -628,7 +654,7 @@ export function mount(root: HTMLElement) {
     void open([...(file.files ?? [])]);
     file.value = '';
   });
-  $('example').addEventListener('click', example);
+  for (const b of all('example')) b.addEventListener('click', () => example(b.dataset.example!));
   for (const b of boxes)
     b.addEventListener('change', () => {
       show(null);
@@ -708,7 +734,7 @@ export function mount(root: HTMLElement) {
           el('p', 'bst__hint', e instanceof ViewError ? e.message : 'The 3D view could not start.'),
         );
       })
-      .finally(example);
+      .finally(() => example('sample'));
   });
   seen.observe(root);
 }

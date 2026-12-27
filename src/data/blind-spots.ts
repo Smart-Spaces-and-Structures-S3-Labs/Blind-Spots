@@ -66,6 +66,64 @@ export const ways: readonly WayCopy[] = [
   },
 ];
 
+export interface Example {
+  id: 'sample' | 'truss' | 'scan';
+  /** On its button. */
+  name: string;
+  /** Above the 3D view while it is open. */
+  title: string;
+  /** In public/, or nothing for the bridge that the code draws. */
+  file?: string;
+  /** What it is and who made it. Licences that ask for credit rely on this text. */
+  about: Rich;
+  /** Ticked when it opens. */
+  ways: readonly Way[];
+  /** Level of the water under it, when the file has neither ground nor water. */
+  water?: number;
+}
+
+export const examples: readonly Example[] = [
+  {
+    id: 'sample',
+    name: 'Girder bridge',
+    title: 'Example: steel girder bridge',
+    about: 'A made-up bridge that we drew to show how the tool works.',
+    ways: ['deck', 'ground'],
+  },
+  {
+    id: 'truss',
+    name: 'Truss in Virginia',
+    title: 'Real bridge: North Channel truss, Virginia',
+    file: '/examples/north-channel-truss.ifc',
+    about: [
+      'The 1964 truss span of the Chesapeake Bay Bridge-Tunnel. The model was made from public maps and photos, not from drawings, so sizes are approximate and the condition of the bridge is not in it. We cut the span out of the ',
+      {
+        label: 'full model',
+        href: 'https://github.com/buildingsmart-community/Community-Sample-Test-Files',
+      },
+      ' by buildingSMART Community Projects (MIT licence). Map data: © ',
+      { label: 'OpenStreetMap contributors', href: 'https://www.openstreetmap.org/copyright' },
+      '.',
+    ],
+    ways: ['deck', 'boat'],
+    water: 0,
+  },
+  {
+    id: 'scan',
+    name: 'Scanned road bridge',
+    title: 'Real bridge: laser scan of a road bridge',
+    file: '/examples/road-bridge-scan.laz',
+    about: [
+      'A laser scan of a concrete bridge over a road. It is bridge 8 of ',
+      { label: 'SemanticBridge', href: 'https://zenodo.org/records/18738225' },
+      ' by Kellner, Ferrandon Cervantes, Pan, Lu, Brilakis and Reiterer (',
+      { label: 'CC BY 4.0', href: 'https://creativecommons.org/licenses/by/4.0/' },
+      '). We thinned it to a point every 10 cm and took out trees, traffic and the guard rails of the road below.',
+    ],
+    ways: ['deck', 'ground'],
+  },
+];
+
 export const answers = [
   {
     id: 'reach',

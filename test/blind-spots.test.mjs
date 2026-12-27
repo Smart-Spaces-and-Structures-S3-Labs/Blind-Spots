@@ -1,11 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { createLazPerf } from 'laz-perf';
+import { examples } from '../src/data/blind-spots.ts';
 import { look, prepare } from '../src/lib/blind-spots/analyse.ts';
 import { buildBvh, caster } from '../src/lib/blind-spots/bvh.ts';
 import { shellOf, toModel } from '../src/lib/blind-spots/frame.ts';
 import { fromScan } from '../src/lib/blind-spots/input.ts';
 import { blindSpots, judge, maskOf, total } from '../src/lib/blind-spots/results.ts';
 import { sampleBridge, SAMPLE_WATER } from '../src/lib/blind-spots/sample-bridge.ts';
+import { readLas } from '../src/lib/spatial/read/las.ts';
 import { cut } from '../src/lib/blind-spots/tiles.ts';
 import { BITS, WAYS, defaultSettings, LEFT_OUT } from '../src/lib/blind-spots/types.ts';
 
@@ -278,6 +282,20 @@ test('faces against other parts, in the ground and under water are not judged', 
   assert.equal(spots[0].helps, null);
 });
 
+test('a part inside another solid is not judged, even with a third part in between', () => {
+  const r = check(
+    boxes([
+      ['Ground', -20, 20, -20, 20, -1, 0],
+      ['Pier', -2, 2, -2, 2, 0, 6],
+      ['Core', -0.5, 0.5, -0.5, 0.5, 1, 5],
+      ['Bar', 1, 1.2, -0.5, 0.5, 1, 5],
+    ]),
+  );
+  for (let i = 0; i < r.tiles.count; i++)
+    if (['Core', 'Bar'].includes(r.shell.parts[r.tiles.part[i]].name))
+      assert.equal(r.tiles.leftOut[i], LEFT_OUT.covered);
+});
+
 test('a scan is told apart into ground and bridge, and its area comes out right', () => {
   // A slab of 12 × 6 × 0.5 m, 4 m above flat ground of 20 × 14 m, with a point every 5 cm or so.
   const points = [];
@@ -310,4 +328,54 @@ test('a scan is told apart into ground and bridge, and its area comes out right'
   within(sum.area, 162 * 0.85, 162 * 1.15, 'area');
   within(sum.never / sum.area, 0, 0.03, 'never seen');
   within(r.length, 11.5, 12.5, 'length');
+});
+
+test('plants and buildings in a classified scan are not taken for the bridge', () => {
+  const positions = [];
+  const classes = [];
+  const plate = (x0, z, cls) => {
+    for (let x = 0; x < 4; x += 0.1)
+      for (let y = 0; y < 4; y += 0.1) {
+        positions.push(x0 + x, y, z);
+        classes.push(cls);
+      }
+  };
+  plate(0, 0, 2);
+  plate(0, 5, 17);
+  plate(6, 5, 5);
+  plate(12, 5, 6);
+  const { input } = fromScan({
+    kind: 'scan',
+    name: 'classes',
+    positions: Float32Array.from(positions),
+    colors: null,
+    classes: Uint8Array.from(classes),
+    origin: [0, 0, 0],
+    spacing: 0.1,
+  });
+  for (let t = 0; t < input.triPart.length; t++) {
+    const [x, , z] = input.positions.slice(t * 9, t * 9 + 3);
+    const role = input.parts[input.triPart[t]].role;
+    assert.equal(role, x > 5 ? 'other' : z < 1 ? 'ground' : undefined);
+  }
+});
+
+test('the scanned example is a bridge of about 60 m over ground', async () => {
+  const { file } = examples.find((e) => e.id === 'scan');
+  const bytes = new Uint8Array(readFileSync(`public${file}`));
+  const scan = await readLas(bytes, 'scan.laz', 0.2, createLazPerf, () => {});
+  const { input, hasGround } = fromScan(scan);
+  assert.ok(hasGround);
+  const r = check(input, {}, 3000);
+  within(r.length, 57, 63, 'length');
+  const sum = total(r.tiles, judge(r.tiles, r.sight, maskOf(['deck', 'ground'])));
+  within(sum.reach / sum.area, 0.4, 0.7, 'within reach');
+  within(sum.never / sum.area, 0, 0.05, 'never seen');
+});
+
+test('every example has its file and says who made it', () => {
+  for (const e of examples.filter((x) => x.file)) {
+    assert.ok(existsSync(`public${e.file}`), e.file);
+    assert.ok(e.about.some((x) => typeof x === 'object'));
+  }
 });

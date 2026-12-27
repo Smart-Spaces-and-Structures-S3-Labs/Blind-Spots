@@ -16,7 +16,17 @@ npm run dev      # http://localhost:4321
 npm run verify   # format, types, tests and build
 ```
 
-The page starts with a built-in example bridge. It opens IFC, OBJ, STL, GLB and PLY models, and LAS, LAZ and PLY scans.
+The page starts with a made-up bridge, and has two real ones in `public/examples/`:
+
+- a truss span of the Chesapeake Bay Bridge-Tunnel, cut out of an approximate
+  [IFC model](https://github.com/buildingsmart-community/Community-Sample-Test-Files) by buildingSMART Community
+  Projects (MIT, map data © OpenStreetMap contributors);
+- a laser scan of a road bridge, thinned from bridge 8 of [SemanticBridge](https://zenodo.org/records/18738225) by
+  Kellner et al. (CC BY 4.0).
+
+Their credits and what we changed are in `public/licences.txt`. Keep that file with them.
+
+It opens IFC, OBJ, STL, GLB and PLY models, and LAS, LAZ and PLY scans.
 
 ## How it works
 
@@ -50,5 +60,6 @@ The workers use WebAssembly to read IFC and LAZ files. If your site sets a Conte
 
 ## Licence
 
-[MIT](LICENSE), © 2026 Smart Spaces and Structures Labs (S3 Labs). The S3 Labs name and logo are not part of the licence.
+[MIT](LICENSE), © 2026 Smart Spaces and Structures Labs (S3 Labs). The example files keep
+their own licences (`public/licences.txt`). The S3 Labs name and logo are not part of the licence.
 The libraries it uses keep their own licences: see [licences.txt](public/licences.txt).

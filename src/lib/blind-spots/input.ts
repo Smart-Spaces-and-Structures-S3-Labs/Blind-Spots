@@ -142,6 +142,9 @@ export function fromModels(models: readonly SpatialModel[], bridge?: string): Pr
 /** Points kept of a scan. More would not change what can be reached, only the time it takes. */
 const POINTS = 150_000;
 
+/** Classes that only stand in the way: plants, buildings and power lines. */
+const AROUND = new Set([3, 4, 5, 6, 13, 14, 15, 16]);
+
 /**
  * Turns a scan into small plates, one per point, that lie in the surface around it. Classified scans say which points
  * are ground (class 2) and water (class 9). In the others it is worked out from the shape.
@@ -218,8 +221,8 @@ export function fromScan(scan: SpatialScan): Prepared {
       [0, 1, 2].map((k) => p[i * 3 + k] + ((u[k] * s + v[k] * t) * r) / l);
     const q = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
     xyz.push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]);
-    const part = isGround(i, Math.abs(n[2])) ? 1 : 0;
-    if (part) ground = true;
+    const part = AROUND.has(classes?.[i] ?? 0) ? 2 : isGround(i, Math.abs(n[2])) ? 1 : 0;
+    if (part === 1) ground = true;
     triPart.push(part, part);
   }
   levels.sort((a, b) => a - b);
@@ -232,6 +235,7 @@ export function fromScan(scan: SpatialScan): Prepared {
       parts: [
         { guid: '', cls: '', name: 'Scanned surface' },
         { guid: '', cls: '', name: 'Scanned ground', role: 'ground' },
+        { guid: '', cls: '', name: 'Scanned surroundings', role: 'other' },
       ],
       origin,
       lift: step * 0.8,

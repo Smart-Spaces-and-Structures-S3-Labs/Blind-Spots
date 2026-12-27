@@ -2,7 +2,7 @@
  * Sight lines, followed backwards: from each tile outwards until they hit something. Every cell on the way that can hold
  * an eye sees the tile, so one pass answers the question for all ways of access at once.
  */
-import { caster, type Bvh } from './bvh.ts';
+import { buildBvh, caster, type Bvh } from './bvh.ts';
 import type { Field } from './field.ts';
 import {
   AIR,
@@ -35,8 +35,20 @@ export interface Surroundings {
  * Finds the tiles that are not judged: faces against other parts, faces inside other solids, and faces under ground or
  * under water. Also measures the free distance in front of each tile, and says which part ends it.
  */
-export function setAside(tiles: Tiles, around: Surroundings, field: Field) {
+export function setAside(tiles: Tiles, around: Surroundings, field: Field, corners: Float32Array) {
   const cast = caster(around.bvh);
+  const { lift } = around;
+  const single = new Map<number, ReturnType<typeof caster>>();
+  const trisOf: number[][] = [];
+  around.triPart.forEach((p, t) => (trisOf[p] ??= []).push(t));
+  const alone = (part: number) => {
+    let one = single.get(part);
+    if (!one) {
+      const own = trisOf[part].flatMap((t) => [...corners.subarray(t * 9, t * 9 + 9)]);
+      single.set(part, (one = caster(buildBvh(Float32Array.from(own)))));
+    }
+    return one;
+  };
   const { count, centre: c, normal: n, leftOut, twoSided } = tiles;
   const gap = new Float32Array(count);
   const facing = new Int32Array(count).fill(-1);
@@ -50,19 +62,29 @@ export function setAside(tiles: Tiles, around: Surroundings, field: Field) {
       const dx = n[i * 3] * side;
       const dy = n[i * 3 + 1] * side;
       const dz = n[i * 3 + 2] * side;
-      const hit = cast(
-        x + dx * around.lift,
-        y + dy * around.lift,
-        z + dz * around.lift,
-        dx,
-        dy,
-        dz,
-        FAR,
-      );
+      const hit = cast(x + dx * lift, y + dy * lift, z + dz * lift, dx, dy, dz, FAR);
       const part = hit.tri < 0 ? -1 : around.triPart[hit.tri];
-      // The first face beyond is met from behind: this side lies inside a solid.
-      const inside = part >= 0 && hit.back && around.closed[part];
-      const d = inside ? 0 : hit.t;
+      // This side lies inside a solid if the way out meets that solid from behind first. Parts often run into each
+      // other, so other parts can come before it.
+      const first = hit.t;
+      let inside = false;
+      const met: number[] = [];
+      let far = lift;
+      let { tri, t, back } = hit;
+      for (let k = 0; tri >= 0 && k < 24; k++) {
+        const p = around.triPart[tri];
+        if (around.closed[p] && !met.includes(p)) {
+          // Where two parts touch, the step above skips one of the faces, so ask this part on its own.
+          if (back && alone(p)(x + dx * lift, y + dy * lift, z + dz * lift, dx, dy, dz, FAR).back) {
+            inside = true;
+            break;
+          }
+          met.push(p);
+        }
+        far += t + 1e-3;
+        ({ tri, t, back } = cast(x + dx * far, y + dy * far, z + dz * far, dx, dy, dz, FAR));
+      }
+      const d = inside ? 0 : first;
       if (d > free) {
         free = d;
         facing[i] = part;

@@ -21,6 +21,26 @@ stduuid                     MIT           https://github.com/mariusbancila/stduu
 tinynurbs                   BSD-3-Clause  https://github.com/pradeep-pyro/tinynurbs
 unordered_dense             MIT           https://github.com/martinus/unordered_dense
 
+Example files of the browser tools
+----------------------------------
+
+examples/north-channel-truss.ifc
+  A part of "Chesapeake Bay Bridge-Tunnel - IFC 4.3 test model", MIT License,
+  Copyright (c) 2026 buildingSMART Community Projects
+  https://github.com/buildingsmart-community/Community-Sample-Test-Files
+  Contains information from OpenStreetMap, (c) OpenStreetMap contributors,
+  Open Database License, https://www.openstreetmap.org/copyright
+  Changed: one truss span cut out, properties and authoring records removed. It is a
+  synthetic model, not an as-built record, and nobody at the bridge has checked it.
+
+examples/road-bridge-scan.laz
+  Bridge 8 (bridge_8_cb_faro) of "Real 3D point clouds of bridges" (SemanticBridge),
+  Kellner, M., Ferrandon Cervantes, M., Pan, Y., Lu, R., Brilakis, I., Reiterer, A.,
+  2025, https://zenodo.org/records/18738225, https://arxiv.org/abs/2512.15369
+  Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+  Changed: thinned to 10 cm, moved to a local origin, colours removed, labels turned into
+  LAS classes, trees, traffic and the guard rails of the road below removed.
+
 
 ==============================================================================
 three.js

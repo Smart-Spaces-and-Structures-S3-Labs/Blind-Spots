@@ -1,6 +1,6 @@
 ---
 /** The bridge inspection tool: access on the left, the 3D view, then the answer. Logic: src/lib/blind-spots/tool.ts. */
-import { answers, ways } from '@/data/blind-spots';
+import { answers, examples, ways } from '@/data/blind-spots';
 import { ACCEPT } from '@/lib/spatial/types';
 
 const bands = ['1 mm or less', 'up to 3 mm', 'up to 10 mm', 'more than 10 mm'];
@@ -23,14 +23,35 @@ const views = [
         Open a bridge
         <input class="visually-hidden" type="file" accept={ACCEPT} multiple data-bs="file" />
       </label>
-      <button class="btn" type="button" data-bs="example">
-        Example
-      </button>
+    </div>
+    <div class="bst__examples no-print" role="group" aria-label="Examples">
+      <span class="label" aria-hidden="true">
+        Examples
+      </span>
+      {examples.map((e, i) => (
+        <button
+          class="bst__small"
+          type="button"
+          aria-pressed={String(i === 0) as 'true' | 'false'}
+          data-bs="example"
+          data-example={e.id}
+        >
+          {e.name}
+        </button>
+      ))}
     </div>
     <p class="caption bst__private">
       IFC, LAS, LAZ, PLY, OBJ, STL or GLB. Your file stays on your computer.
     </p>
   </div>
+
+  {examples.map((e, i) => (
+    <p class="caption bst__about" hidden={i > 0} data-bs="about" data-example={e.id}>
+      {(typeof e.about === 'string' ? [e.about] : e.about).map((x) =>
+        typeof x === 'string' ? x : <a href={x.href}>{x.label}</a>,
+      )}
+    </p>
+  ))}
 
   <div class="bst__main">
     <fieldset class="bst__ways">
@@ -302,6 +323,20 @@ const views = [
   .bst__file:focus-within {
     outline: 2px solid var(--c-signal);
     outline-offset: 3px;
+  }
+  .bst__examples {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-1);
+  }
+  .bst__examples [aria-pressed='true'] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.35em;
+  }
+  .bst__about {
+    max-width: 48rem;
   }
   .bst__private {
     flex-basis: 100%;
