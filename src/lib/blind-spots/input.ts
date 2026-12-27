@@ -142,6 +142,10 @@ export function fromModels(models: readonly SpatialModel[], bridge?: string): Pr
 /** Points kept of a scan. More would not change what can be reached, only the time it takes. */
 const POINTS = 150_000;
 
+/** One number for a cell of a grid, up to 65,000 cells each way from the origin. */
+const cellKey = (a: number, b: number, c: number) =>
+  ((a + 65536) * 131072 + b + 65536) * 131072 + c + 65536;
+
 /** Classes that only stand in the way: plants, buildings and power lines. */
 const AROUND = new Set([3, 4, 5, 6, 13, 14, 15, 16]);
 
@@ -155,12 +159,16 @@ export function fromScan(scan: SpatialScan): Prepared {
   let step = Math.max(0.05, scan.spacing);
   let kept: number[] = [];
   for (;;) {
-    const seen = new Set<string>();
+    const seen = new Set<number>();
     kept = [];
     for (let i = 0; i < total; i++) {
       const c = classes?.[i];
       if (c === 7 || c === 18) continue; // noise
-      const k = [0, 1, 2].map((a) => Math.floor(p[i * 3 + a] / step)).join();
+      const k = cellKey(
+        Math.floor(p[i * 3] / step),
+        Math.floor(p[i * 3 + 1] / step),
+        Math.floor(p[i * 3 + 2] / step),
+      );
       if (seen.has(k)) continue;
       seen.add(k);
       kept.push(i);
@@ -171,10 +179,11 @@ export function fromScan(scan: SpatialScan): Prepared {
   }
 
   const cell = step * 2.5;
-  const grid = new Map<string, number[]>();
+  const grid = new Map<number, number[]>();
   const at = (i: number) => [0, 1, 2].map((a) => Math.floor(p[i * 3 + a] / cell));
   for (const i of kept) {
-    const k = at(i).join();
+    const [a, b, c] = at(i);
+    const k = cellKey(a, b, c);
     const list = grid.get(k);
     if (list) list.push(i);
     else grid.set(k, [i]);
@@ -204,9 +213,12 @@ export function fromScan(scan: SpatialScan): Prepared {
     for (let u = -1; u <= 1; u++)
       for (let v = -1; v <= 1; v++)
         for (let w = -1; w <= 1; w++)
-          for (const o of grid.get(`${a + u},${b + v},${c + w}`) ?? [])
-            if (Math.hypot(...[0, 1, 2].map((k) => p[o * 3 + k] - p[i * 3 + k])) < cell)
-              near.push(o);
+          for (const o of grid.get(cellKey(a + u, b + v, c + w)) ?? []) {
+            const dx = p[o * 3] - p[i * 3];
+            const dy = p[o * 3 + 1] - p[i * 3 + 1];
+            const dz = p[o * 3 + 2] - p[i * 3 + 2];
+            if (dx * dx + dy * dy + dz * dz < cell * cell) near.push(o);
+          }
     if (near.length < 4) continue;
     const n = facing(p, near);
     // Two directions in the plate.

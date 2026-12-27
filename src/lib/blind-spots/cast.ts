@@ -266,48 +266,66 @@ export const AROUND = 8;
 
 /** The nearest tiles that face about the same way, up to AROUND of them per tile; -1 fills the rest. */
 export function neighbours(tiles: Tiles, size: number): Int32Array {
-  const { count, centre: c, normal: n, leftOut } = tiles;
+  const { count, centre: c, normal: n, leftOut, area } = tiles;
   const reach = size * 2.2;
-  const grid = new Map<number, number[]>();
-  const key = (x: number, y: number, z: number) =>
-    (Math.floor(x / reach) + 4096) * 67108864 +
-    (Math.floor(y / reach) + 4096) * 8192 +
-    Math.floor(z / reach) +
-    4096;
-  for (let i = 0; i < count; i++) {
-    if (leftOut[i]) continue;
-    const k = key(c[i * 3], c[i * 3 + 1], c[i * 3 + 2]);
-    const list = grid.get(k);
-    if (list) list.push(i);
-    else grid.set(k, [i]);
-  }
   const out = new Int32Array(count * AROUND).fill(-1);
   const best = new Float64Array(AROUND);
-  for (let i = 0; i < count; i++) {
-    if (leftOut[i]) continue;
-    best.fill(reach);
-    const [x, y, z] = [c[i * 3], c[i * 3 + 1], c[i * 3 + 2]];
-    for (let a = -1; a <= 1; a++)
-      for (let b = -1; b <= 1; b++)
-        for (let d = -1; d <= 1; d++) {
-          for (const o of grid.get(key(x + a * reach, y + b * reach, z + d * reach)) ?? []) {
-            if (o === i) continue;
-            const far = Math.hypot(c[o * 3] - x, c[o * 3 + 1] - y, c[o * 3 + 2] - z);
-            if (far >= best[AROUND - 1]) continue;
-            const same =
-              n[o * 3] * n[i * 3] + n[o * 3 + 1] * n[i * 3 + 1] + n[o * 3 + 2] * n[i * 3 + 2];
-            if (same < 0.8) continue;
-            let at = AROUND - 1;
-            while (at > 0 && best[at - 1] > far) {
-              best[at] = best[at - 1];
-              out[i * AROUND + at] = out[i * AROUND + at - 1];
-              at--;
+
+  /** Looks for the neighbours of these tiles within `radius`, and returns the tiles that have too few there. */
+  const search = (wanted: Iterable<number>, radius: number): number[] => {
+    const grid = new Map<number, number[]>();
+    const key = (x: number, y: number, z: number) =>
+      (Math.floor(x / radius) + 32768) * 4294967296 +
+      (Math.floor(y / radius) + 32768) * 65536 +
+      Math.floor(z / radius) +
+      32768;
+    for (let i = 0; i < count; i++) {
+      if (leftOut[i]) continue;
+      const k = key(c[i * 3], c[i * 3 + 1], c[i * 3 + 2]);
+      const list = grid.get(k);
+      if (list) list.push(i);
+      else grid.set(k, [i]);
+    }
+    const few: number[] = [];
+    for (const i of wanted) {
+      if (leftOut[i]) continue;
+      best.fill(radius);
+      out.fill(-1, i * AROUND, (i + 1) * AROUND);
+      const [x, y, z] = [c[i * 3], c[i * 3 + 1], c[i * 3 + 2]];
+      const [nx, ny, nz] = [n[i * 3], n[i * 3 + 1], n[i * 3 + 2]];
+      for (let a = -1; a <= 1; a++)
+        for (let b = -1; b <= 1; b++)
+          for (let d = -1; d <= 1; d++) {
+            const list = grid.get(key(x + a * radius, y + b * radius, z + d * radius));
+            if (!list) continue;
+            for (const o of list) {
+              if (o === i) continue;
+              const [dx, dy, dz] = [c[o * 3] - x, c[o * 3 + 1] - y, c[o * 3 + 2] - z];
+              const far = Math.sqrt(dx * dx + dy * dy + dz * dz);
+              if (far >= best[AROUND - 1]) continue;
+              if (n[o * 3] * nx + n[o * 3 + 1] * ny + n[o * 3 + 2] * nz < 0.8) continue;
+              let at = AROUND - 1;
+              while (at > 0 && best[at - 1] > far) {
+                best[at] = best[at - 1];
+                out[i * AROUND + at] = out[i * AROUND + at - 1];
+                at--;
+              }
+              best[at] = far;
+              out[i * AROUND + at] = o;
             }
-            best[at] = far;
-            out[i * AROUND + at] = o;
           }
-        }
-  }
+      if (out[(i + 1) * AROUND - 1] < 0) few.push(i);
+    }
+    return few;
+  };
+
+  // Most tiles find enough close by. Only the others look as far as allowed, which takes much longer in a dense scan.
+  let total = 0;
+  for (let i = 0; i < count; i++) total += area[i];
+  const close = 3 * Math.sqrt(total / (count || 1));
+  const every = Array.from({ length: count }, (_, i) => i);
+  if (close < reach / 2) search(search(every, close), reach);
+  else search(every, reach);
   return out;
 }
 
