@@ -1,0 +1,800 @@
+---
+/** The bridge inspection tool: access on the left, the 3D view, then the answer. Logic: src/lib/blind-spots/tool.ts. */
+import { answers, ways } from '@/data/blind-spots';
+import { ACCEPT } from '@/lib/spatial/types';
+
+const bands = ['1 mm or less', 'up to 3 mm', 'up to 10 mm', 'more than 10 mm'];
+const views = [
+  { id: 'side', name: 'One side' },
+  { id: 'back', name: 'Other side' },
+  { id: 'below', name: 'Below' },
+  { id: 'above', name: 'Above' },
+];
+---
+
+<div class="bst" data-blind-spots>
+  <div class="bst__top">
+    <p class="bst__title">
+      <strong data-bs="title">Example: steel girder bridge</strong>
+      <span class="muted" data-bs="length"></span>
+    </p>
+    <div class="bst__files">
+      <label class="btn btn--primary bst__file">
+        Open a bridge
+        <input class="visually-hidden" type="file" accept={ACCEPT} multiple data-bs="file" />
+      </label>
+      <button class="btn" type="button" data-bs="example">
+        Example
+      </button>
+    </div>
+    <p class="caption bst__private">
+      IFC, LAS, LAZ, PLY, OBJ, STL or GLB. Your file stays on your computer.
+    </p>
+  </div>
+
+  <div class="bst__main">
+    <fieldset class="bst__ways">
+      <legend class="label">Access you have</legend>
+      {ways.map((w) => (
+        <label class="bst__way" data-bs="row">
+          <input
+            type="checkbox"
+            value={w.id}
+            checked={w.id === 'deck' || w.id === 'ground'}
+            data-bs="way"
+          />
+          <span class="bst__way-name">{w.name}</span>
+          <span class="bst__way-gain" data-bs="gain" />
+          <span class="bst__way-note" data-bs="note">
+            {w.note}
+          </span>
+        </label>
+      ))}
+    </fieldset>
+
+    <div class="bst__picture">
+      <div class="bst__stage" data-bs="stage"></div>
+      <div class="bst__run no-print">
+        <p role="status" data-bs="status"></p>
+        <progress max="1" hidden aria-label="Progress" data-bs="progress"></progress>
+      </div>
+      <div class="bst__views no-print">
+        <div role="group" aria-label="Look from" class="bst__presets">
+          {views.map((v) => (
+            <button class="bst__small" type="button" data-bs="preset" data-view={v.id}>
+              {v.name}
+            </button>
+          ))}
+        </div>
+        <label class="bst__check">
+          <input type="checkbox" checked data-bs="ground-on" />
+          Ground and water
+        </label>
+      </div>
+      <div class="bst__look" aria-live="polite" data-bs="look"></div>
+    </div>
+  </div>
+
+  <div class="bst__stretch no-print" hidden data-bs="stretch">
+    <label for="bst-from" data-bs="stretch-text">
+      Stretch to check
+    </label>
+    <input id="bst-from" type="range" min="0" max="0" step="5" value="0" data-bs="from" />
+  </div>
+
+  <div class="bst__print-only" data-bs="print-image"></div>
+  <div class="bst__answer">
+    <div class="bst__shares" role="group" aria-label="Show only one answer in the 3D view">
+      {answers.map((a) => (
+        <button
+          class={`bst__share bst__share--${a.id}`}
+          type="button"
+          aria-pressed="false"
+          data-bs="only"
+          data-kind={a.id}
+        >
+          <span class="bst__figure" data-bs={`share-${a.id}`}>
+            –
+          </span>
+          <span class="bst__share-name">{a.name}</span>
+          <span class="bst__share-note">{a.note}</span>
+        </button>
+      ))}
+    </div>
+    <div class="bst__bar" aria-hidden="true">
+      <span class="bst__seg bst__seg--reach" data-bs="bar-reach"></span>
+      <span class="bst__far" data-bs="bar-distance">
+        {bands.map((_, i) => (
+          <span class={`bst__seg bst__seg--far-${i + 1}`} data-bs={`band-${i}`} />
+        ))}
+      </span>
+      <span class="bst__seg bst__seg--never" data-bs="bar-never"></span>
+    </div>
+    <div class="bst__key">
+      <p>Smallest detail a sharp eye tells apart from there:</p>
+      <ul role="list">
+        {bands.map((b, i) => (
+          <li>
+            <span class={`bst__swatch bst__seg--far-${i + 1}`} aria-hidden="true" />
+            {b}
+          </li>
+        ))}
+      </ul>
+    </div>
+    <p class="caption" data-bs="left-out"></p>
+    <p class="bst__note" hidden data-bs="scan-note">
+      This is a scan. It only holds surfaces that the scanner saw, so the share that is never seen
+      comes out too low.
+    </p>
+    <p class="visually-hidden" role="status" data-bs="live"></p>
+    <p class="bst__print-only" data-bs="print-access"></p>
+  </div>
+
+  <div class="bst__results">
+    <section aria-labelledby="bst-spots-title">
+      <h2 class="bst__h" id="bst-spots-title">
+        Blind spots
+      </h2>
+      <p class="muted" data-bs="spots-count">
+        The list appears when the check is done.
+      </p>
+      <ol class="bst__list" role="list" data-bs="spots"></ol>
+      <button class="btn no-print" type="button" hidden data-bs="more">
+        Show all
+      </button>
+    </section>
+    <div class="bst__side">
+      <section class="no-print" aria-labelledby="bst-take-title">
+        <h2 class="bst__h" id="bst-take-title">
+          Take it with you
+        </h2>
+        <div class="bst__exports">
+          <button class="btn" type="button" disabled data-bs="export" data-what="spots">
+            Blind spots (CSV)
+          </button>
+          <button class="btn" type="button" disabled data-bs="export" data-what="parts">
+            All parts (CSV)
+          </button>
+          <button class="btn" type="button" disabled data-bs="export" data-what="bcf">
+            Issues for BIM tools (BCF)
+          </button>
+          <button class="btn" type="button" disabled data-bs="export" data-what="print">
+            Print a sheet
+          </button>
+        </div>
+      </section>
+      <details class="bst__fold no-print" open>
+        <summary>Sizes and levels</summary>
+        <div class="bst__fields">
+          <label class="bst__wide" hidden data-bs="bridges">
+            Bridge in this file
+            <select data-bs="bridge"></select>
+          </label>
+          <div class="bst__pair" hidden data-bs="no-ground">
+            <label>
+              Under the bridge
+              <select data-bs="base">
+                <option value="ground">Ground</option>
+                <option value="water">Water</option>
+                <option value="traffic">Traffic, nobody stands there</option>
+              </select>
+            </label>
+            <label>
+              Its level, m
+              <input type="number" step="0.1" placeholder="automatic" data-bs="base-level" />
+            </label>
+          </div>
+          <div hidden data-bs="has-ground">
+            <label>
+              Water level, m
+              <input type="number" step="0.1" placeholder="automatic" data-bs="water-level" />
+            </label>
+          </div>
+          <label>
+            Highest rung, m
+            <input type="number" min="1" max="10" step="0.5" value="3" data-bs="ladder" />
+          </label>
+          <label>
+            Arm’s reach, m
+            <input type="number" min="0.3" max="1.2" step="0.1" value="0.6" data-bs="arm" />
+          </label>
+          <label>
+            Boom lift
+            <select data-bs="boom">
+              <option value="large">18 m platform</option>
+              <option value="small">14 m platform</option>
+            </select>
+          </label>
+          <label>
+            Under-bridge unit
+            <select data-bs="under">
+              <option value="small">9.4 m arm</option>
+              <option value="large">18.8 m arm</option>
+            </select>
+          </label>
+          <label>
+            Drone keeps clear by
+            <select data-bs="drone">
+              <option value="1.5">1.5 m</option>
+              <option value="0.4">0.4 m, in a cage</option>
+            </select>
+          </label>
+        </div>
+        <p class="caption">A change here runs the check again.</p>
+      </details>
+      <details class="bst__fold">
+        <summary>Part by part</summary>
+        <div class="bst__scroll" tabindex="0" role="region" aria-label="Part by part">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Part</th>
+                <th scope="col">Area</th>
+                <th scope="col">Reach</th>
+                <th scope="col">Distance</th>
+                <th scope="col">Never</th>
+              </tr>
+            </thead>
+            <tbody data-bs="parts"></tbody>
+          </table>
+        </div>
+        <p class="caption" data-bs="parts-count"></p>
+      </details>
+    </div>
+  </div>
+</div>
+<noscript>
+  <p>The tool runs in your browser and needs JavaScript. How it works is explained below.</p>
+</noscript>
+
+<style>
+  .bst {
+    --bs-reach: light-dark(#d0cfc8, #565c62);
+    --bs-far-1: light-dark(#93b3df, #365a92);
+    --bs-far-2: light-dark(#6a93cf, #4f7cc0);
+    --bs-far-3: light-dark(#3f6fb4, #7da6e8);
+    --bs-far-4: light-dark(#1e4a8a, #b4d0fb);
+    --bs-never: var(--c-signal-fill);
+    --bs-out: light-dark(#f1f0eb, #3a3f44);
+    --bs-ground: light-dark(#e6e2d6, #2b2e2c);
+    --bs-water: light-dark(#b9c9d2, #33454f);
+    display: grid;
+    gap: var(--space-4);
+  }
+  @supports not (color: light-dark(#000, #fff)) {
+    .bst {
+      --bs-reach: #d0cfc8;
+      --bs-far-1: #93b3df;
+      --bs-far-2: #6a93cf;
+      --bs-far-3: #3f6fb4;
+      --bs-far-4: #1e4a8a;
+      --bs-out: #f1f0eb;
+      --bs-ground: #e6e2d6;
+      --bs-water: #b9c9d2;
+    }
+  }
+  .bst [hidden] {
+    display: none !important;
+  }
+
+  .bst__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+  .bst__title {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+    flex: 1 1 14rem;
+    overflow-wrap: anywhere;
+  }
+  .bst__files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .bst__file {
+    position: relative;
+    cursor: pointer;
+  }
+  .bst__file:focus-within {
+    outline: 2px solid var(--c-signal);
+    outline-offset: 3px;
+  }
+  .bst__private {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .bst__main {
+    display: grid;
+    gap: var(--space-4) var(--grid-gutter);
+  }
+  .bst__ways {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  .bst__ways legend {
+    padding-bottom: var(--space-2);
+  }
+  .bst__way {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+    align-content: center;
+    align-items: center;
+    column-gap: var(--space-1);
+    min-height: 3rem;
+    padding-block: 0.3rem;
+    border-top: var(--hairline);
+    cursor: pointer;
+  }
+  .bst__way:last-child {
+    border-bottom: var(--hairline);
+  }
+  .bst__way input,
+  .bst__check input {
+    inline-size: 1.15rem;
+    block-size: 1.15rem;
+    accent-color: var(--c-fg);
+  }
+  .bst__way-name {
+    font-weight: 550;
+  }
+  .bst__way-gain {
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    color: var(--c-fg-2);
+  }
+  .bst__way-note {
+    grid-column: 2 / -1;
+    font-size: var(--step--2);
+    line-height: 1.35;
+    color: var(--c-fg-3);
+  }
+  .bst__way[data-none] {
+    cursor: not-allowed;
+  }
+  .bst__way[data-none] .bst__way-name {
+    color: var(--c-fg-3);
+    font-weight: 400;
+  }
+
+  .bst__picture {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    min-width: 0;
+    border: var(--hairline-strong);
+    background: var(--c-surface);
+    position: relative;
+  }
+  .bst__stage {
+    position: relative;
+    min-height: 0;
+    height: min(26rem, 62vh, 72vw);
+    overflow: hidden;
+  }
+  .bst__stage :global(canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+  .bst__stage :global(.bst__hint) {
+    padding: var(--space-4);
+  }
+  .bst__run {
+    position: absolute;
+    inset: 0 0 auto;
+    display: grid;
+    pointer-events: none;
+  }
+  .bst__run p {
+    justify-self: start;
+    margin: var(--space-2);
+    padding: 0.3rem 0.6rem;
+    background: var(--c-bg);
+    font-size: var(--step--1);
+  }
+  .bst__run p:empty {
+    display: none;
+  }
+  .bst__run p[data-error] {
+    border-left: 3px solid var(--c-signal);
+  }
+  .bst__run progress {
+    order: -1;
+    width: 100%;
+    height: 3px;
+    border: 0;
+    appearance: none;
+    background: var(--c-rule);
+  }
+  .bst__run progress::-webkit-progress-bar {
+    background: var(--c-rule);
+  }
+  .bst__run progress::-webkit-progress-value {
+    background: var(--c-signal-fill);
+  }
+  .bst__run progress::-moz-progress-bar {
+    background: var(--c-signal-fill);
+  }
+  .bst__views {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--space-3);
+    padding-inline: var(--space-2);
+    border-top: var(--hairline);
+  }
+  .bst__presets {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .bst__small {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    padding: 0 0.7rem;
+    border: 0;
+    background: none;
+    font-size: var(--step--1);
+    font-weight: 550;
+  }
+  .bst__small:hover {
+    color: var(--c-signal);
+  }
+  .bst__check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding-inline: 0.7rem;
+    font-size: var(--step--1);
+  }
+  .bst__look {
+    min-height: 3.4rem;
+    padding: var(--space-2) var(--space-3);
+    border-top: var(--hairline);
+    font-size: var(--step--1);
+    color: var(--c-fg-2);
+  }
+  .bst__look :global(.bst__look-name) {
+    font-weight: 600;
+    color: var(--c-fg);
+  }
+
+  .bst__stretch {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .bst__stretch input {
+    width: 100%;
+    min-height: 2.75rem;
+    accent-color: var(--c-fg);
+  }
+
+  .bst__answer {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .bst__shares {
+    display: grid;
+    gap: 0 var(--grid-gutter);
+  }
+  .bst__share {
+    display: grid;
+    grid-template-columns: 6.2rem minmax(0, 1fr);
+    align-content: start;
+    align-items: baseline;
+    column-gap: var(--space-2);
+    padding: var(--space-2) var(--space-2) var(--space-3);
+    border: 0;
+    border-top: 6px solid var(--swatch);
+    background: none;
+    text-align: left;
+  }
+  .bst__share--reach {
+    --swatch: var(--bs-reach);
+  }
+  .bst__share--distance {
+    --swatch: var(--bs-far-3);
+  }
+  .bst__share--never {
+    --swatch: var(--bs-never);
+  }
+  .bst__share:hover {
+    background: var(--c-surface);
+  }
+  .bst__share[aria-pressed='true'] {
+    background: var(--c-surface-2);
+  }
+  .bst__figure {
+    grid-row: span 2;
+    font-size: var(--step-4);
+    font-stretch: 108%;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .bst__share-name {
+    font-weight: 600;
+  }
+  .bst__share-note {
+    font-size: var(--step--1);
+    line-height: 1.4;
+    color: var(--c-fg-2);
+  }
+  .bst__bar,
+  .bst__far {
+    display: flex;
+    gap: 2px;
+    min-width: 0;
+  }
+  .bst__bar {
+    height: 0.9rem;
+  }
+  .bst__seg,
+  .bst__far {
+    flex: 0 1 0;
+  }
+  .bst__seg--reach {
+    background: var(--bs-reach);
+  }
+  .bst__seg--far-1 {
+    background: var(--bs-far-1);
+  }
+  .bst__seg--far-2 {
+    background: var(--bs-far-2);
+  }
+  .bst__seg--far-3 {
+    background: var(--bs-far-3);
+  }
+  .bst__seg--far-4 {
+    background: var(--bs-far-4);
+  }
+  .bst__seg--never {
+    background: var(--bs-never);
+  }
+  .bst__key,
+  .bst__key ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1.1rem;
+    font-size: var(--step--1);
+    color: var(--c-fg-2);
+  }
+  .bst__key li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .bst__swatch {
+    inline-size: 0.9rem;
+    block-size: 0.9rem;
+  }
+  .bst__note {
+    padding-left: var(--space-2);
+    border-left: 3px solid var(--c-signal-fill);
+  }
+  .bst__answer .caption {
+    max-width: none;
+  }
+  @media (forced-colors: active) {
+    .bst__seg,
+    .bst__swatch,
+    .bst__share {
+      forced-color-adjust: none;
+    }
+    .bst__share {
+      color: CanvasText;
+      background: Canvas;
+    }
+    .bst__share-note {
+      color: CanvasText;
+    }
+  }
+
+  .bst__results {
+    display: grid;
+    gap: var(--space-5) var(--grid-gutter);
+    padding-top: var(--space-4);
+    border-top: var(--hairline);
+  }
+  .bst__results > * {
+    min-width: 0;
+  }
+  .bst__h {
+    font-size: var(--step-2);
+    margin-bottom: var(--space-2);
+  }
+  .bst__list {
+    margin-block: var(--space-3);
+    border-top: var(--hairline);
+  }
+  .bst__list :global(.bst__spot) {
+    border-bottom: var(--hairline);
+  }
+  .bst__list :global(.bst__spot-btn) {
+    display: grid;
+    grid-template-columns: 2.2rem minmax(0, 1fr) auto;
+    gap: 0.2rem var(--space-2);
+    width: 100%;
+    padding: var(--space-2) var(--space-1);
+    border: 0;
+    background: none;
+    text-align: left;
+  }
+  .bst__list :global(.bst__spot-btn:hover) {
+    background: var(--c-surface);
+  }
+  .bst__list :global(.bst__spot-btn[aria-pressed='true']) {
+    background: var(--c-surface-2);
+  }
+  .bst__list :global(.bst__spot-n) {
+    display: grid;
+    place-items: center;
+    inline-size: 1.7rem;
+    block-size: 1.7rem;
+    border: 1.5px solid var(--c-fg);
+    border-radius: 50%;
+    font-size: var(--step--2);
+    font-weight: 600;
+  }
+  .bst__list :global([aria-pressed='true'] .bst__spot-n) {
+    background: var(--c-fg);
+    color: var(--c-bg);
+  }
+  .bst__list :global(.bst__spot-name) {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .bst__list :global(.bst__spot-size) {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+  }
+  .bst__list :global(.bst__spot-text) {
+    grid-column: 2 / -1;
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--c-fg-2);
+  }
+  .bst__side {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+  }
+  .bst__exports {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .bst__fold {
+    border-top: var(--hairline);
+  }
+  .bst__fold summary {
+    min-height: 2.75rem;
+    padding-block: 0.6rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .bst__fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+    gap: var(--space-3);
+    padding-block: var(--space-2) var(--space-3);
+  }
+  .bst__pair {
+    display: contents;
+  }
+  .bst__fields label {
+    display: grid;
+    align-content: end;
+    gap: 0.3rem;
+    font-size: var(--step--1);
+  }
+  .bst__wide {
+    grid-column: 1 / -1;
+  }
+  .bst__fields :is(input, select) {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding-inline: 0.6rem;
+    border: 1px solid var(--c-rule-strong);
+    border-radius: var(--radius-1);
+    background: var(--c-surface);
+    font-size: 1rem;
+  }
+  .bst__scroll {
+    max-height: 26rem;
+    overflow: auto;
+  }
+  .bst__scroll table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+  }
+  .bst__scroll :global(:is(th, td)) {
+    padding: 0.45rem 0.5rem;
+    border-bottom: var(--hairline);
+    text-align: right;
+    font-weight: 400;
+  }
+  .bst__scroll :global(th:first-child) {
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .bst__scroll thead th {
+    position: sticky;
+    top: 0;
+    background: var(--c-bg);
+    color: var(--c-fg-3);
+  }
+  .bst__print-only {
+    display: none;
+  }
+
+  @media (min-width: 640px) {
+    .bst__shares {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .bst__share {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-1);
+    }
+    .bst__figure {
+      grid-row: auto;
+    }
+  }
+  @media (max-width: 1023px) {
+    .bst__picture {
+      order: -1;
+    }
+  }
+  @media (min-width: 1024px) {
+    .bst__main {
+      grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr);
+    }
+    .bst__stage {
+      height: auto;
+      min-height: 26rem;
+    }
+    .bst__results {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+  }
+  @media print {
+    .bst__print-only {
+      display: block;
+    }
+    .bst__scroll {
+      max-height: none;
+      overflow: visible;
+    }
+    .bst__list :global(.bst__spot) {
+      break-inside: avoid;
+    }
+    .bst__picture,
+    .bst__files,
+    .bst__private,
+    .bst__way:not(:has(:checked)) {
+      display: none;
+    }
+    .bst__bar,
+    .bst__swatch,
+    .bst__share {
+      print-color-adjust: exact;
+    }
+  }
+</style>
+
+<script>
+  import { mount } from '@/lib/blind-spots/tool';
+  const root = document.querySelector<HTMLElement>('[data-blind-spots]');
+  if (root) mount(root);
+</script>

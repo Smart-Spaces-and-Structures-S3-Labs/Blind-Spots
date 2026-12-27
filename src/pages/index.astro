@@ -1,0 +1,78 @@
+---
+import '@/styles/global.css';
+import BlindSpotsTool from '@/components/BlindSpotsTool.astro';
+import { faq, limits, method, rules, type Rich } from '@/data/blind-spots';
+
+const parts = (r: Rich) => (typeof r === 'string' ? [r] : r);
+---
+
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Blind Spots</title>
+    <meta
+      name="description"
+      content="See which surfaces of a bridge an inspector can reach, only see from a distance, or never see."
+    />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <main>
+      <header class="prose">
+        <h1>Blind Spots</h1>
+        <p>
+          Which surfaces of a bridge can an inspector get close to, only see from a distance, or
+          never see? Open a model or a scan, choose the access you have, and find out.
+        </p>
+      </header>
+      <BlindSpotsTool />
+      <section class="prose no-print">
+        <h2>How it works</h2>
+        {method.map((m) => (
+          <p>
+            <strong>{m.title}.</strong> {m.body}
+          </p>
+        ))}
+      </section>
+      <section class="prose">
+        <h2>What it assumes</h2>
+        <dl>
+          {rules.map((r) => (
+            <>
+              <dt>{r.term}</dt>
+              <dd>
+                {r.body}
+                <span class="source">
+                  {parts(r.source).map((x) =>
+                    typeof x === 'string' ? x : <a href={x.href}>{x.label}</a>,
+                  )}
+                </span>
+              </dd>
+            </>
+          ))}
+        </dl>
+      </section>
+      <section class="prose">
+        <h2>What it can’t tell you</h2>
+        <ul>
+          {limits.map((l) => (
+            <li>{l}</li>
+          ))}
+        </ul>
+      </section>
+      <section class="prose no-print">
+        <h2>Questions</h2>
+        {faq.map((f) => (
+          <details id={f.id} open={f.open}>
+            <summary>{f.q}</summary>
+            <p>
+              {parts(f.a).map((x) => (typeof x === 'string' ? x : <a href={x.href}>{x.label}</a>))}
+            </p>
+          </details>
+        ))}
+      </section>
+    </main>
+  </body>
+</html>
