@@ -374,7 +374,9 @@ test('the scanned example is a bridge of about 60 m over ground', async () => {
 });
 
 test('every example has its file and says who made it', () => {
+  const credits = readFileSync('public/licences.txt', 'utf8');
   for (const e of examples.filter((x) => x.file)) {
+    assert.ok(credits.includes(e.file.slice(1)), `${e.file} is not in public/licences.txt`);
     assert.ok(existsSync(`public${e.file}`), e.file);
     assert.ok(e.about.some((x) => typeof x === 'object'));
   }

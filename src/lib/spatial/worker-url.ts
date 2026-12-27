@@ -1,6 +1,6 @@
 /**
  * Starts a module worker under the page's Content-Security-Policy, which enforces Trusted Types. The one policy here
- * lets through scripts of this site only.
+ * lets through scripts of this site only. The page needs `<meta name="s3-worker">`, or scripts/csp.mjs blocks workers.
  */
 interface ScriptUrlPolicy {
   createScriptURL(url: string): string;

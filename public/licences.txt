@@ -24,7 +24,7 @@ unordered_dense             MIT           https://github.com/martinus/unordered_
 Example files of the browser tools
 ----------------------------------
 
-examples/north-channel-truss.ifc
+examples/blind-spots/north-channel-truss.ifc
   A part of "Chesapeake Bay Bridge-Tunnel - IFC 4.3 test model", MIT License,
   Copyright (c) 2026 buildingSMART Community Projects
   https://github.com/buildingsmart-community/Community-Sample-Test-Files
@@ -33,7 +33,7 @@ examples/north-channel-truss.ifc
   Changed: one truss span cut out, properties and authoring records removed. It is a
   synthetic model, not an as-built record, and nobody at the bridge has checked it.
 
-examples/road-bridge-scan.laz
+examples/blind-spots/road-bridge-scan.laz
   Bridge 8 (bridge_8_cb_faro) of "Real 3D point clouds of bridges" (SemanticBridge),
   Kellner, M., Ferrandon Cervantes, M., Pan, Y., Lu, R., Brilakis, I., Reiterer, A.,
   2025, https://zenodo.org/records/18738225, https://arxiv.org/abs/2512.15369

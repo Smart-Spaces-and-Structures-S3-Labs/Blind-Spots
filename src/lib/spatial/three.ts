@@ -1,6 +1,6 @@
 /**
  * The part of three.js that the 3D view and the tools use, and nothing else. Bundling all of three.js would add its file
- * loaders, which parse HTML from strings: a page that enforces Trusted Types forbids that.
+ * loaders, which parse HTML from strings: the site's policy forbids that, and scripts/csp.mjs fails the build on it.
  * Need another class? Add it here.
  */
 export {

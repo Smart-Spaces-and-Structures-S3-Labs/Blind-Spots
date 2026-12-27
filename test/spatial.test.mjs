@@ -159,7 +159,7 @@ test('a ZIP lists its files, and a BCF escapes names and leaves out what is no G
           camera: { position: [1, 2, 3], direction: [0, 1, 0], up: [0, 0, 1], fov: 45 },
         },
       ],
-      'Blind Spots',
+      'Passage',
     ),
   );
   assert.match(text, /Door &lt;1&gt; &amp; wall/);

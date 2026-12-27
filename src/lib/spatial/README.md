@@ -1,6 +1,6 @@
 # Shared parts of the browser tools
 
-Opens models and scans, shows them in 3D and writes the exports.
+Passage and Blind Spots open the same kinds of files and show them the same way. This folder holds what they share.
 Everything runs in the visitor's browser: a file is read by a worker on the same page and is never sent anywhere.
 
 | Module          | What it gives                                                                                 |
@@ -12,8 +12,10 @@ Everything runs in the visitor's browser: a file is read by a worker on the same
 | `files.ts`      | `zip()`, `csv()`, `bcf()`, `download()`                                                       |
 | `three.ts`      | the classes of three.js that go into the bundle; add one here when a tool needs it            |
 
-Workers start through one Trusted Types policy, `s3-worker`, so a page that enforces Trusted Types has to allow it.
-WebAssembly runs in workers only.
+A page that starts a worker carries `<meta name="s3-worker" content="spatial">` in its head slot. `scripts/csp.mjs` then
+adds `worker-src 'self'` and the `s3-worker` Trusted Types policy to that page, and to no other. WebAssembly runs in
+workers only. A worker is served with its own policy (`/_astro/worker/*` in `public/_headers`): scripts and
+WebAssembly from this site, and no connection to any other host.
 
 ## 3D view
 

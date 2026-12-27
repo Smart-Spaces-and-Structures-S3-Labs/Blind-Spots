@@ -94,7 +94,7 @@ export const examples: readonly Example[] = [
     id: 'truss',
     name: 'Truss in Virginia',
     title: 'Real bridge: North Channel truss, Virginia',
-    file: '/examples/north-channel-truss.ifc',
+    file: '/examples/blind-spots/north-channel-truss.ifc',
     about: [
       'The 1964 truss span of the Chesapeake Bay Bridge-Tunnel. The model was made from public maps and photos, not from drawings, so sizes are approximate and the condition of the bridge is not in it. We cut the span out of the ',
       {
@@ -112,7 +112,7 @@ export const examples: readonly Example[] = [
     id: 'scan',
     name: 'Scanned road bridge',
     title: 'Real bridge: laser scan of a road bridge',
-    file: '/examples/road-bridge-scan.laz',
+    file: '/examples/blind-spots/road-bridge-scan.laz',
     about: [
       'A laser scan of a concrete bridge over a road. It is bridge 8 of ',
       { label: 'SemanticBridge', href: 'https://zenodo.org/records/18738225' },

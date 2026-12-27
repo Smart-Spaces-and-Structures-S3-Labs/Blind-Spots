@@ -16,7 +16,7 @@ npm run dev      # http://localhost:4321
 npm run verify   # format, types, tests and build
 ```
 
-The page starts with a made-up bridge, and has two real ones in `public/examples/`:
+The page starts with a made-up bridge, and has two real ones in `public/examples/blind-spots/`:
 
 - a truss span of the Chesapeake Bay Bridge-Tunnel, cut out of an approximate
   [IFC model](https://github.com/buildingsmart-community/Community-Sample-Test-Files) by buildingSMART Community

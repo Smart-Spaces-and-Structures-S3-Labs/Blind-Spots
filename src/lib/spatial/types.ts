@@ -1,5 +1,5 @@
 /**
- * What the readers give: a model or a scan as plain typed arrays.
+ * What the lab's browser tools (Passage, Blind Spots) share: a building model or a scan as plain typed arrays.
  *
  * - Metres, Z up, right-handed, whatever the file used.
  * - Positions are relative to `origin`, a float64 point in the file's own coordinates (metres, Z up). Bridges and sites
