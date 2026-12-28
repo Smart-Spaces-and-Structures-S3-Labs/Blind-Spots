@@ -2,6 +2,7 @@
 import type * as Three from '../spatial/three.ts';
 import { createView, type SpatialView } from '../spatial/view.ts';
 import type { Ready } from './analyse.ts';
+import { caster } from './bvh.ts';
 import {
   DISTANCE,
   NEVER,
@@ -192,20 +193,24 @@ export async function createScene(host: HTMLElement, label: string): Promise<Sce
   addEventListener('s3:themechange', () => setTimeout(repaint));
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', repaint);
 
-  /** Whether the surroundings are in front of more than half of the bridge. */
+  /** Whether the surroundings are in front of more than half of the bridge, judged by a sample of its tiles. */
   const covered = () => {
-    const box = view.canvas.getBoundingClientRect();
-    const at = Array.from({ length: 60 }, (_, i) => [
-      box.left + (((i % 12) + 0.5) / 12) * box.width,
-      box.top + ((Math.floor(i / 12) + 0.5) / 5) * box.height,
-    ]);
-    const hits = () => at.map(([x, y]) => api.tileAt(x, y) !== null);
-    const now = hits();
-    view.setHidden(new Set([CONTEXT]));
-    const free = hits();
-    view.setHidden(new Set());
-    const total = free.filter(Boolean).length;
-    return now.filter(Boolean).length < total / 2;
+    if (!ready) return false;
+    const { tiles, around, shell } = ready;
+    const cast = caster(around.bvh);
+    const eye = view.camera().position;
+    const step = Math.max(1, Math.floor(tiles.count / 400));
+    let behind = 0;
+    let all = 0;
+    for (let i = 0; i < tiles.count; i += step) {
+      if (tiles.leftOut[i]) continue;
+      const to = eye.map((v, a) => tiles.centre[i * 3 + a] - v);
+      const far = Math.hypot(...to);
+      const hit = cast(...(eye as Vec3), to[0] / far, to[1] / far, to[2] / far, far - 0.05);
+      all++;
+      if (hit.tri >= 0 && shell.parts[around.triPart[hit.tri]].role) behind++;
+    }
+    return behind > all / 2;
   };
 
   const api: SceneView = {

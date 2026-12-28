@@ -53,6 +53,8 @@ const views = [
     </p>
   ))}
 
+  <p class="bst__note bst__remarks" role="status" hidden data-bs="remarks"></p>
+
   <div class="bst__main">
     <fieldset class="bst__ways">
       <legend class="label">Access you have</legend>
@@ -78,6 +80,9 @@ const views = [
       <div class="bst__run no-print">
         <p role="status" data-bs="status"></p>
         <progress max="1" hidden aria-label="Progress" data-bs="progress"></progress>
+        <button class="bst__small bst__stop" type="button" hidden data-bs="stop">
+          Stop
+        </button>
       </div>
       <div class="bst__views no-print">
         <div role="group" aria-label="Look from" class="bst__presets">
@@ -480,6 +485,12 @@ const views = [
     font-size: var(--step--1);
     font-weight: 550;
   }
+  .bst__stop {
+    justify-self: start;
+    margin-inline: var(--space-2);
+    background: var(--c-bg);
+    pointer-events: auto;
+  }
   .bst__small:hover {
     color: var(--c-signal);
   }
@@ -614,6 +625,13 @@ const views = [
   .bst__note {
     padding-left: var(--space-2);
     border-left: 3px solid var(--c-signal-fill);
+  }
+  .bst__remarks {
+    display: grid;
+    margin-block: var(--space-2);
+  }
+  .bst__remarks[hidden] {
+    display: none;
   }
   .bst__answer .caption {
     max-width: none;

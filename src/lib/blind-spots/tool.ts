@@ -88,6 +88,14 @@ export function mount(root: HTMLElement) {
   let chosen = -1;
   let everything = false;
   let finished = false;
+  /** A check is running. */
+  let checking = false;
+  /** Opening another file has ended the check of the bridge on show, which has to start again if that file fails. */
+  let cut = false;
+  /** Fewer, larger patches: this device would take too long otherwise. */
+  let coarse = false;
+  /** What the reader had to guess or leave out in the file on show. */
+  let remarks: string[] = [];
   let only: keyof typeof KINDS | null = null;
 
   const groundOn = $<HTMLInputElement>('ground-on');
@@ -104,6 +112,14 @@ export function mount(root: HTMLElement) {
   };
   const clamp = (v: number | null, lo: number, hi: number, otherwise: number) =>
     v === null ? otherwise : Math.min(hi, Math.max(lo, v));
+  /** Keeps a typed number inside the range of its field, and shows the visitor the one that is used. */
+  const tidy = (name: string) => {
+    const f = field(name) as HTMLInputElement;
+    const v = number(name);
+    if (v === null) return;
+    const kept = Math.min(Number(f.max || Infinity), Math.max(Number(f.min || -Infinity), v));
+    if (kept !== v) f.value = String(kept);
+  };
   const settings = (): Settings => ({
     ...defaultSettings,
     arm: clamp(number('arm'), 0.3, 1.2, defaultSettings.arm),
@@ -127,6 +143,18 @@ export function mount(root: HTMLElement) {
     else bar.value = ratio;
   };
 
+  const note = (lines: string[]) => {
+    $('remarks').replaceChildren(...lines.map((t) => el('span', '', t)));
+    $('remarks').hidden = !lines.length;
+  };
+  /** The button in the picture: stops what is running, or starts a stopped check again. */
+  const offer = (what: 'Stop' | 'Check again' | null) => {
+    const b = $<HTMLButtonElement>('stop');
+    if (!what && document.activeElement === b) field('file').focus();
+    b.hidden = !what;
+    b.textContent = what ?? '';
+  };
+
   const finish = (yes: boolean) => {
     finished = yes;
     for (const b of all<HTMLButtonElement>('export')) b.disabled = !yes;
@@ -136,9 +164,11 @@ export function mount(root: HTMLElement) {
     finish(false);
     ready = null;
     chosen = -1;
+    checking = true;
+    cut = false;
     root.setAttribute('aria-busy', 'true');
-    const small =
-      matchMedia('(max-width: 48em)').matches || (navigator.hardwareConcurrency || 4) <= 4;
+    offer('Stop');
+    coarse = matchMedia('(max-width: 48em)').matches || (navigator.hardwareConcurrency || 4) <= 4;
     let last = 0;
     status('Reading the surfaces');
     stop = start(
@@ -146,8 +176,8 @@ export function mount(root: HTMLElement) {
       {
         settings: settings(),
         from: Number(field('from').value) || 0,
-        tiles: small ? 25_000 : 60_000,
-        cells: small ? 4e6 : 10e6,
+        tiles: coarse ? 25_000 : 60_000,
+        cells: coarse ? 4e6 : 10e6,
       },
       {
         onStep: (text) => status(text),
@@ -173,13 +203,17 @@ export function mount(root: HTMLElement) {
         },
         onDone() {
           finish(true);
+          checking = false;
           root.removeAttribute('aria-busy');
+          offer(null);
           status('');
           refresh();
           announce();
         },
         onError(text) {
+          checking = false;
           root.removeAttribute('aria-busy');
+          offer(null);
           status(text, null, true);
         },
       },
@@ -191,6 +225,13 @@ export function mount(root: HTMLElement) {
     if (!ready) return;
     $('title').textContent = title;
     $('length').textContent = `${Math.round(ready.length)} m long`;
+    // Levels are heights in the file. Below the bridge there can be a deep valley, above it nothing to stand on.
+    const zero = ready.shell.frame.shift[2];
+    for (const n of ['base-level', 'water-level']) {
+      const f = field(n) as HTMLInputElement;
+      f.min = String(Math.floor(ready.shell.min[2] + zero - 100));
+      f.max = String(Math.ceil(ready.shell.max[2] + zero));
+    }
     const long = ready.length > ready.to - ready.from + 1;
     $('stretch').hidden = !long;
     if (long) {
@@ -255,7 +296,7 @@ export function mount(root: HTMLElement) {
     listParts();
     const [covered, buried, wet] = leftOut(ready.tiles);
     $('left-out').textContent =
-      `Shares are of the ${Math.round(sum.area)} m² that can be inspected. Not counted: ${Math.round(covered)} m² against other parts, ${Math.round(buried)} m² in the ground and ${Math.round(wet)} m² under water.`;
+      `Shares are of the ${Math.round(sum.area)} m² that can be inspected. Not counted: ${Math.round(covered)} m² against other parts, ${Math.round(buried)} m² in the ground and ${Math.round(wet)} m² under water.${coarse ? ' Checked in larger patches, to suit a small screen or a processor with few cores: a larger computer looks closer.' : ''}`;
     look(null);
   };
   const announce = () => {
@@ -441,6 +482,7 @@ export function mount(root: HTMLElement) {
     for (const n of ['base-level', 'water-level']) {
       const f = field(n) as HTMLInputElement;
       f.value = '';
+      f.min = f.max = '';
       f.placeholder = 'automatic';
     }
     field('base').value = 'ground';
@@ -458,19 +500,36 @@ export function mount(root: HTMLElement) {
     opening?.abort();
     clearLevels();
     credit(e.id);
+    note((remarks = []));
     for (const b of boxes) b.checked = e.ways.includes(b.value as Way);
     $('bridges').hidden = true;
     title = e.title;
     source = { kind: 'input', input: sampleBridge(), water: SAMPLE_WATER, hasGround: true };
     run();
   };
+  /** After a file that didn't open: the bridge that was on show stays, and its check goes on if it wasn't done. */
+  const back = (text: string) => {
+    opening = null;
+    if (cut) {
+      note([text, ...remarks]);
+      run();
+      return;
+    }
+    root.removeAttribute('aria-busy');
+    offer(finished ? null : 'Check again');
+    status(text, null, Boolean(text));
+  };
   /** Opens the visitor's files, or an example that comes with the site. */
   const open = async (files: File[], from?: Example) => {
     if (!files.length && !from) return;
     stop();
+    if (checking) cut = true;
+    checking = false;
     opening?.abort();
     const mine = (opening = new AbortController());
     root.setAttribute('aria-busy', 'true');
+    offer('Stop');
+    note(remarks);
     try {
       if (from) {
         status('Loading the example');
@@ -493,6 +552,7 @@ export function mount(root: HTMLElement) {
         throw new SpatialError('Open models and scans one at a time, please.');
       clearLevels();
       credit(from?.id ?? null);
+      note((remarks = [...new Set(got.flatMap((g) => g.warnings))]));
       title = from?.title ?? files[0].name;
       if (from) {
         for (const b of boxes) b.checked = from.ways.includes(b.value as Way);
@@ -508,8 +568,8 @@ export function mount(root: HTMLElement) {
       run();
     } catch (e) {
       if (mine.signal.aborted) return;
-      root.removeAttribute('aria-busy');
-      status(e instanceof SpatialError ? e.message : 'This file could not be opened.', null, true);
+      const text = e instanceof SpatialError ? e.message : 'This file could not be opened.';
+      back(text);
     }
   };
 
@@ -654,6 +714,23 @@ export function mount(root: HTMLElement) {
     void open([...(file.files ?? [])]);
     file.value = '';
   });
+  $('stop').addEventListener('click', () => {
+    if (checking) {
+      stop();
+      checking = false;
+      root.removeAttribute('aria-busy');
+      status(
+        ready
+          ? 'Stopped. The shares cover only what was checked so far.'
+          : 'Stopped before anything was checked.',
+      );
+      $('progress').hidden = true;
+      offer('Check again');
+    } else if (root.hasAttribute('aria-busy')) {
+      opening?.abort();
+      back('');
+    } else run();
+  });
   for (const b of all('example')) b.addEventListener('click', () => example(b.dataset.example!));
   for (const b of boxes)
     b.addEventListener('change', () => {
@@ -691,7 +768,10 @@ export function mount(root: HTMLElement) {
     'water-level',
     'from',
   ])
-    field(n).addEventListener('change', run);
+    field(n).addEventListener('change', () => {
+      if (field(n) instanceof HTMLInputElement) tidy(n);
+      run();
+    });
   field('from').addEventListener('input', sayStretch);
   field('bridge').addEventListener('change', () => {
     if (source.kind === 'models') source.bridge = field('bridge').value;
@@ -717,8 +797,10 @@ export function mount(root: HTMLElement) {
     const tile = scene?.tileAt(e.clientX, e.clientY);
     look(tile ?? null);
   });
+  // Anywhere on the page: a file dropped beside the picture would otherwise replace the page.
   for (const type of ['dragover', 'drop'] as const)
-    stage.addEventListener(type, (e) => {
+    addEventListener(type, (e) => {
+      if (!e.dataTransfer?.types.includes('Files')) return;
       e.preventDefault();
       if (type === 'drop') void open([...(e.dataTransfer?.files ?? [])]);
     });
