@@ -54,6 +54,25 @@ const views = [
   ))}
 
   <p class="bst__note bst__remarks" role="status" hidden data-bs="remarks"></p>
+  <div class="bst__fields bst__read no-print" hidden data-bs="read">
+    <label>
+      Unit of the file
+      <select data-bs="unit">
+        <option value="m">Metres</option>
+        <option value="cm">Centimetres</option>
+        <option value="mm">Millimetres</option>
+        <option value="in">Inches</option>
+        <option value="ft">Feet</option>
+      </select>
+    </label>
+    <label>
+      Which way is up
+      <select data-bs="up">
+        <option value="z">Z</option>
+        <option value="y">Y</option>
+      </select>
+    </label>
+  </div>
 
   <div class="bst__main">
     <fieldset class="bst__ways">
@@ -631,6 +650,12 @@ const views = [
     margin-block: var(--space-2);
   }
   .bst__remarks[hidden] {
+    display: none;
+  }
+  .bst__read {
+    max-width: 26rem;
+  }
+  .bst__read[hidden] {
     display: none;
   }
   .bst__answer .caption {

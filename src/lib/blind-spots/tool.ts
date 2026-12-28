@@ -2,7 +2,13 @@
 import { examples, ways as copy, type Example } from '@/data/blind-spots';
 import { bcf, csv, download, type BcfTopic } from '../spatial/files.ts';
 import { openSpatial } from '../spatial/open.ts';
-import { SpatialError, type SpatialModel } from '../spatial/types.ts';
+import {
+  SpatialError,
+  type OpenOptions,
+  type SpatialModel,
+  type Unit,
+  type Up,
+} from '../spatial/types.ts';
 import { ViewError } from '../spatial/view.ts';
 import { STRETCH, type Ready } from './analyse.ts';
 import { toModel } from './frame.ts';
@@ -96,6 +102,9 @@ export function mount(root: HTMLElement) {
   let coarse = false;
   /** What the reader had to guess or leave out in the file on show. */
   let remarks: string[] = [];
+  /** The visitor's files on show, to read again in another unit, and how they were read if they don't say it. */
+  let mineOnShow: File[] = [];
+  let readAs: { unit: Unit; up: Up } | undefined;
   let only: keyof typeof KINDS | null = null;
 
   const groundOn = $<HTMLInputElement>('ground-on');
@@ -146,6 +155,13 @@ export function mount(root: HTMLElement) {
   const note = (lines: string[]) => {
     $('remarks').replaceChildren(...lines.map((t) => el('span', '', t)));
     $('remarks').hidden = !lines.length;
+  };
+  /** The unit and the way up, for a file that states neither. */
+  const showReading = () => {
+    $('read').hidden = !readAs;
+    if (!readAs) return;
+    field('unit').value = readAs.unit;
+    field('up').value = readAs.up;
   };
   /** The button in the picture: stops what is running, or starts a stopped check again. */
   const offer = (what: 'Stop' | 'Check again' | null) => {
@@ -501,6 +517,8 @@ export function mount(root: HTMLElement) {
     clearLevels();
     credit(e.id);
     note((remarks = []));
+    readAs = undefined;
+    showReading();
     for (const b of boxes) b.checked = e.ways.includes(b.value as Way);
     $('bridges').hidden = true;
     title = e.title;
@@ -510,6 +528,7 @@ export function mount(root: HTMLElement) {
   /** After a file that didn't open: the bridge that was on show stays, and its check goes on if it wasn't done. */
   const back = (text: string) => {
     opening = null;
+    showReading();
     if (cut) {
       note([text, ...remarks]);
       run();
@@ -520,7 +539,11 @@ export function mount(root: HTMLElement) {
     status(text, null, Boolean(text));
   };
   /** Opens the visitor's files, or an example that comes with the site. */
-  const open = async (files: File[], from?: Example) => {
+  const open = async (
+    files: File[],
+    from?: Example,
+    said: Pick<OpenOptions, 'unit' | 'up'> = {},
+  ) => {
     if (!files.length && !from) return;
     stop();
     if (checking) cut = true;
@@ -541,6 +564,7 @@ export function mount(root: HTMLElement) {
       for (const f of files)
         got.push(
           await openSpatial(f, {
+            ...said,
             signal: mine.signal,
             spacing: 0.04,
             onProgress: (p) => status(`${p.stage}: ${f.name}`, p.ratio),
@@ -553,6 +577,9 @@ export function mount(root: HTMLElement) {
       clearLevels();
       credit(from?.id ?? null);
       note((remarks = [...new Set(got.flatMap((g) => g.warnings))]));
+      mineOnShow = files;
+      readAs = got.find((g) => g.read)?.read;
+      showReading();
       title = from?.title ?? files[0].name;
       if (from) {
         for (const b of boxes) b.checked = from.ways.includes(b.value as Way);
@@ -714,6 +741,13 @@ export function mount(root: HTMLElement) {
     void open([...(file.files ?? [])]);
     file.value = '';
   });
+  for (const n of ['unit', 'up'])
+    field(n).addEventListener('change', () => {
+      void open(mineOnShow, undefined, {
+        unit: field('unit').value as Unit,
+        up: field('up').value as Up,
+      });
+    });
   $('stop').addEventListener('click', () => {
     if (checking) {
       stop();
