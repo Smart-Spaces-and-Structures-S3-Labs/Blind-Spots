@@ -312,7 +312,7 @@ export function mount(root: HTMLElement) {
     listParts();
     const [covered, buried, wet] = leftOut(ready.tiles);
     $('left-out').textContent =
-      `Shares are of the ${Math.round(sum.area)} m² that can be inspected. Not counted: ${Math.round(covered)} m² against other parts, ${Math.round(buried)} m² in the ground and ${Math.round(wet)} m² under water.${coarse ? ' Checked in larger patches, to suit a small screen or a processor with few cores: a larger computer looks closer.' : ''}`;
+      `Shares are of the ${Math.round(sum.area)} m² that can be inspected. Not counted: ${Math.round(covered)} m² against other parts, ${Math.round(buried)} m² in the ground and ${Math.round(wet)} m² under water.${coarse ? ' Checked in larger patches, to suit a small screen or a processor with few cores. On a larger computer the shares can differ by a few points.' : ''}`;
     look(null);
   };
   const announce = () => {
